@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <form class="form-inline form-control-sm" method="post" action="/license/save">
+                <div class="row">
+                    <div class="col-md-12">
+                        <h5 class="alert alert-info">{{ message }}</h5>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="name" class="col-sm-2 col-form-label">Name:</label>
+                    <div class="col-sm-4">
+                        <input type="text" class="form-control" id="name" name="name" value="{{ license.name if license.name else '' }}" required>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="is_demo" class="col-sm-2 col-form-label">Is Demo:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="is_demo" name="is_demo">
+                            <option value="false" {% if not license.is_demo %}selected{% endif %}>No</option>
+                            <option value="true" {% if license.is_demo %}selected{% endif %}>Yes</option>
+                        </select>
+                    </div>
+                    <label for="expiration_date" class="col-sm-2 col-form-label">Expiration Date (if demo):</label>
+                    <div class="col-sm-4">
+                        {% if license.is_demo %}
+                            <input type="date" class="form-control" id="expiration_date" name="expiration_date" value="{{license.expiration_date}}">
+                        {% else %}
+                            <input type="date" class="form-control-plaintext" id="expiration_date" name="expiration_date" value="{{license.expiration_date}}" readonly>
+                        {% endif %} 
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-12">
+                        <h5 class="alert alert-info">License Features</h5>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="capacity" class="col-sm-2 col-form-label">Capacity:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="capacity" name="capacity">
+                            <option value="100TB" {% if options.capacity == "100TB" %}selected{% endif %}>100 TB</option>
+                            <option value="200TB" {% if options.capacity == "200TB" %}selected{% endif %}>200 TB</option>
+                            <option value="300TB" {% if options.capacity == "300TB" %}selected{% endif %}>300 TB</option>
+                            <option value="400TB" {% if options.capacity == "400TB" %}selected{% endif %}>400 TB</option>
+                            <option value="500TB" {% if options.capacity == "500TB" %}selected{% endif %}>500 TB</option>
+                            <option value="600TB" {% if options.capacity == "600TB" %}selected{% endif %}>600 TB</option>
+                            <option value="unlimited" {% if options.capacity == "unlimited" %}selected{% endif %}>Unlimited</option>
+                        </select>
+                    </div>
+                    <label for="storage_mode" class="col-sm-2 col-form-label">Storage Mode:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="storage_mode" name="storage_mode">
+                            <option value="FC SAN" {% if options.storage_mode == "FC SAN" %}selected{% endif %}>FC SAN</option>
+                            <option value="iSCSI" {% if options.storage_mode == "iSCSI" %}selected{% endif %}>iSCSI</option>
+                            <option value="NAS" {% if options.storage_mode == "NAS" %}selected{% endif %}>NAS</option>
+                            <option value="ALL" {% if options.storage_mode == "ALL" %}selected{% endif %}>ALL</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="clusterig" class="col-sm-2 col-form-label">Clustering:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="clustering" name="clustering" >
+                            <option value="Disabled" {% if options.clustering == "Disabled" %}selected{% endif %}>Disabled</option>
+                            <option value="Active/Active" {% if options.clustering == "Active/Active" %}selected{% endif %}>Active/Active</option>
+                            <option value="Enabled" {% if options.clustering == "Enabled" %}selected{% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                    <label for="cache" class="col-sm-2 col-form-label">Cache:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="cache" name="cache" >
+                            <option value="Disabled" {% if options.cache == "Disabled" %}selected{% endif %}>Disabled</option>
+                            <option value="Enabled" {% if options.cache == "Enabled" %}selected{% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="tiering" class="col-sm-2 col-form-label">Tiering:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="tiering" name="tiering" >
+                            <option value="Disabled" {% if options.tiering == "Disabled" %}selected{% endif %}>Disabled</option>
+                            <option value="Enabled" {% if options.tiering == "Enabled" %}selected{% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                    <label for="replication" class="col-sm-2 col-form-label">Replication:</label>
+                        <div class="col-sm-4">
+                            <select class="form-select" id="replication" name="replication" >
+                                <option value="Disabled" {% if options.replication == "Disabled" %} selected {% endif %}>Disabled</option>
+                                <option value="Async" {% if options.replication == "Async" %} selected {% endif %}>Async</option>
+                                <option value="Sync" {% if options.replication == "Sync" %} selected {% endif %}>Sync</option>
+                            </select>
+                        </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="snapshots" class="col-sm-2 col-form-label">Snapshots:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="snapshots" name="snapshots" >
+                            <option value="Disabled" {% if options.snapshot == "Disabled" %} selected {% endif %}>Disabled</option>
+                            <option value="Enabled" {% if options.snapshot == "Enabled" %} selected {% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                    <label for="volume_clones" class="col-sm-2 col-form-label">Volume Clones:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="volume_clones" name="volume_clones" >
+                            <option value="Disabled" {% if options.clones == "Disabled" %} selected {% endif %}>Disabled</option>
+                            <option value="Enabled" {% if options.clones == "Enabled" %} selected {% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="encryption" class="col-sm-2 col-form-label">Encryption:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="encryption" name="encryption" >
+                            <option value="Disabled" {% if options.encryption == "Disabled" %} selected {% endif %}>Disabled</option>
+                            <option value="Enabled" {% if options.encryption == "Enabled" %} selected {% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                    <label for="thin_provisioning" class="col-sm-2 col-form-label">Thin Provisioning:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="thin_provisioning" name="thin_provisioning" >
+                            <option value="Disabled" {% if options.thin_provisioning == "Disabled" %} selected {% endif %}>Disabled</option>
+                            <option value="Enabled" {% if options.thin_provisioning == "Enabled" %} selected {% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="dedup_compression" class="col-sm-2 col-form-label">Dedup Compression:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="dedup_compression" name="dedup_compression" >
+                            <option value="Disabled" {% if options.compression == "Disabled" %} selected {% endif %}>Disabled</option>
+                            <option value="Enabled" {% if options.compression == "Enabled" %} selected {% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                    <label for="omnibus" class="col-sm-2 col-form-label">OmniBUS:</label>
+                    <div class="col-sm-4">
+                        <select class="form-select" id="omnibus" name="omnibus" >
+                            <option value="Disabled" {% if options.omnibus == "Disabled" %} selected {% endif %}>Disabled</option>
+                            <option value="Transparent" {% if options.omnibus == "Transparent" %} selected {% endif %}>Transparent</option>
+                            <option value="NonTransparent" {% if options.omnibus == "NonTransparent" %} selected {% endif %}>Non Transparent</option>
+                        </select>
+                    </div>
+                 </div>
+                 <hr>
+                <div class="d-flex justify-content-center gap-">
+                    <button type="button" class="btn btn-secondary" onclick="goback(); return false;" style="margin-right: 10px;">Cancel</button>
+                    <button type="submit" class="btn btn-success" style="margin-left: 10px;">Save License</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    function goback() {
+        window.history.back();
+    }
+    const is_demo = document.getElementById('is_demo');
+    const expiration_date = document.getElementById('expiration_date'); 
+    is_demo.addEventListener('change', function() {
+        if (this.value === 'true') {
+            expiration_date.readOnly = false;
+            expiration_date.classList.remove('form-control-plaintext');
+            expiration_date.classList.add('form-control');
+        } else {
+            expiration_date.readOnly = true;
+            expiration_date.classList.remove('form-control');
+            expiration_date.classList.add('form-control-plaintext');
+        }
+    });
+</script>
+{% endblock %}    

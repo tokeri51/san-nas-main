@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.password-container {
+  position: relative; /* Container must be relative */
+  width: 300px; /* Adjust width as needed */
+}
+
+#login-password {
+  width: 100%;
+  padding: 10px;
+  padding-right: 40px; /* Make space for the icon */
+}
+
+#toggle-password {
+  position: absolute; /* Icon is absolute positioned */
+  right: 10px; /* Position from the right */
+  top: 70%; /* Center vertically */
+  transform: translateY(-50%); /* Adjust for perfect centering */
+  cursor: pointer; /* Change cursor to pointer for usability */
+  color: #ccc; /* Style the icon color */
+}
+</style>
+<div class="row justify-content-center">
+  <div class="col-md-4">
+    <div class="card shadow">
+      <div class="card-body">
+        <h5 class="card-title">Login</h5>
+        <form method="post" action="/login">
+          <div class="mb-3">
+            <label class="form-label" for="login-username">Username</label>
+            <input id="login-username" name="username" class="form-control">
+          </div>
+          <div class="mb-3 password-container">
+            <label class="form-label" for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" class="form-control">
+            <span id="toggle-password">👁️</span>
+          </div>
+          <a href="/register" class="btn btn-link">Don't have an account? Register</a>
+          <a href="/forgot-password" class="btn btn-link">Forgot password?</a>
+          <button class="btn btn-primary w-100">Sign in</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const togglePwd = document.getElementById('toggle-password');
+togglePwd.addEventListener('click', toggle_pwd);
+
+function toggle_pwd() {
+    const pwdField = document.getElementById('login-password');
+    if (pwdField.type === "password") {
+        pwdField.type = "text";
+    } else {
+        pwdField.type = "password";
+    }
+}
+</script>
+{% endblock %}

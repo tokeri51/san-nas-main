@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>High Availability (Pacemaker/Corosync)</h3>
+<div class="mb-3">
+  {% if cluster_configured %}
+  <h5>Status</h5>
+  <pre class="p-2 bg-white border rounded" style="min-height:240px">{{ status }}</pre>
+  {% else %}
+  <div class="alert alert-warning" role="alert">
+    <h5 class="alert-heading">Cluster not configured</h5>
+    <p class="mb-2">The <code>pcs status</code> command returned an error. Provide the cluster details to generate the corosync configuration.</p>
+    {% if status %}
+    <pre class="p-2 bg-white border rounded mb-0">{{ status }}</pre>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Resources</h5>
+    <p class="card-text text-muted">Manage Pacemaker resources from the cluster.</p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Resource</th>
+            <th scope="col">Agent</th>
+            <th scope="col">Attributes</th>
+            <th scope="col">Operations</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if resources %}
+            {% for resource in resources %}
+            <tr>
+              <td class="fw-semibold">{{ resource.name }}</td>
+              <td><span class="badge bg-secondary">{{ resource.agent }}</span></td>
+              <td>
+                {% if resource.attributes %}
+                <div class="small">{{ resource.attributes }}</div>
+                {% else %}
+                <span class="text-muted small">—</span>
+                {% endif %}
+                {% if resource.meta_attributes %}
+                <div class="small text-muted">Meta: {{ resource.meta_attributes }}</div>
+                {% endif %}
+              </td>
+              <td>
+                {% if resource.operations %}
+                <div class="small">{{ resource.operations }}</div>
+                {% else %}
+                <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <form method="post" action="/ha/resource/restart" class="d-inline">
+                  <input type="hidden" name="name" value="{{ resource.name }}">
+                  <button class="btn btn-outline-primary btn-sm">Restart</button>
+                </form>
+                <form method="post" action="/ha/resource/delete" class="d-inline">
+                  <input type="hidden" name="name" value="{{ resource.name }}">
+                  <button class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center text-muted">No resources found.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-6">
+    {% if not cluster_configured %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <h5 class="card-title">Cluster configuration</h5>
+        <p class="card-text text-muted">Authenticate the nodes and define the cluster name to generate a corosync configuration.</p>
+        <form method="post" action="/ha/auth" class="mb-3">
+          <label class="form-label">Authenticate nodes</label>
+          <div class="mb-2">
+            <label class="form-label" for="ha-auth-nodes">Cluster nodes</label>
+            <input id="ha-auth-nodes" class="form-control" name="nodes" placeholder="node1 node2">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="ha-auth-user">User</label>
+            <input id="ha-auth-user" class="form-control" name="user" value="hacluster">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="ha-auth-password">Password</label>
+            <input id="ha-auth-password" class="form-control" name="password" value="hacluster">
+          </div>
+          <button class="btn btn-primary">pcs host auth</button>
+        </form>
+        <form method="post" action="/ha/setup">
+          <label class="form-label">Setup cluster</label>
+          <div class="mb-2">
+            <label class="form-label" for="ha-setup-name">Cluster name</label>
+            <input id="ha-setup-name" class="form-control" name="name" placeholder="cluster1">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="ha-setup-nodes">Cluster nodes</label>
+            <input id="ha-setup-nodes" class="form-control" name="nodes" placeholder="node1 node2">
+          </div>
+          <button class="btn btn-secondary">pcs cluster setup</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Cluster control</h5>
+        <p class="card-text text-muted">Start services immediately or enable them at boot.</p>
+        <form method="post" action="{{ '/ha/stop' if cluster_started else '/ha/start' }}" class="mb-2">
+          <button class="btn btn-outline-{{ 'danger' if cluster_started else 'success' }}">
+            {{ 'Stop Cluster' if cluster_started else 'Start Cluster' }}
+          </button>
+        </form>
+        <form method="post" action="{{ '/ha/disable' if cluster_enabled else '/ha/enable' }}">
+          <button class="btn btn-outline-{{ 'danger' if cluster_enabled else 'info' }}">
+            {{ 'Disable Cluster on Boot' if cluster_enabled else 'Enable Cluster on Boot' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

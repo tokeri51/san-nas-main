@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>SCST VDisks</h3>
+{% if scst_devices %}
+<div class="table-responsive mb-4">
+  <table class="table table-sm align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Handler</th>
+        <th scope="col">Backing Device</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for device in scst_devices %}
+      <tr>
+        <td class="font-monospace">{{ device.name }}</td>
+        <td><span class="badge bg-secondary">{{ device.handler }}</span></td>
+        <td class="font-monospace">{{ device.filename }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-muted">No SCST VDisks configured yet.</p>
+{% endif %}
+
+<h3>SCST Targets</h3>
+<p class="text-muted small">Configuration source: {{ scst_conf_path }}</p>
+{% if scst_error %}
+<div class="alert alert-danger">{{ scst_error }}</div>
+{% endif %}
+
+{% set visible_scst_targets = scst_targets | rejectattr('name', 'equalto', 'copy_manager_tgt') | list %}
+
+{% if visible_scst_targets %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Driver</th>
+        <th scope="col">Target</th>
+        <th scope="col">LUNs</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for target in visible_scst_targets %}
+      <tr>
+        <td><span class="badge bg-secondary">{{ target.driver }}</span></td>
+        <td>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            {% set target_enabled = target.enabled if target.enabled is not none else True %}
+            <span class="font-monospace">{{ target.name }}</span>
+            <span class="badge {{ 'bg-success' if target_enabled else 'bg-secondary' }}">{{ 'Enabled' if target_enabled else 'Disabled' }}</span>
+            <form method="post" action="/san/scst/target/state" class="ms-auto">
+              <input type="hidden" name="driver" value="{{ target.driver }}">
+              <input type="hidden" name="target" value="{{ target.name }}">
+              <input type="hidden" name="state" value="{{ 'disable' if target_enabled else 'enable' }}">
+              <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if target_enabled else 'btn-outline-success' }}">
+                {{ 'Disable Target' if target_enabled else 'Enable Target' }}
+              </button>
+            </form>
+          </div>
+        </td>
+        <td>
+          {% if target.luns %}
+          <ul class="list-unstyled mb-0">
+            {% for lun in target.luns %}
+            <li class="d-flex align-items-center justify-content-between gap-2">
+              <span>LUN {{ lun.lun }} → <span class="font-monospace">{{ lun.device }}</span></span>
+              <form method="post" action="/san/scst/unmap" class="ms-2" onsubmit="return confirm('Remove LUN {{ lun.lun }} from {{ target.name }}?');">
+                <input type="hidden" name="driver" value="{{ target.driver }}">
+                <input type="hidden" name="target" value="{{ target.name }}">
+                <input type="hidden" name="lun" value="{{ lun.lun }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove LUN {{ lun.lun }}">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <span class="text-muted">No LUNs configured</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-muted">No SCST targets defined yet.</p>
+{% endif %}
+
+<div class="row g-4 mt-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title">Create iSCSI Target</h5>
+        <form method="post" action="/san/scst/target">
+          <div class="mb-3">
+            <label class="form-label" for="scst-target-iqn">Target IQN</label>
+            <input id="scst-target-iqn" class="form-control" name="iqn" placeholder="iqn.2025-10.local.lab:target1" required>
+          </div>
+          <button class="btn btn-primary" type="submit">Create Target</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title">Create SCST VDisk</h5>
+        <form method="post" action="/san/scst/device">
+          <div class="mb-3">
+            <label class="form-label" for="scst-device-lv">Logical Volume</label>
+            {% if lvs %}
+            <select id="scst-device-lv" class="form-select" name="lv_path" required>
+              <option value="" disabled selected>Select an LV…</option>
+              {% for lv in lvs %}
+              <option value="{{ lv.path }}">{{ lv.path }} ({{ lv.size }})</option>
+              {% endfor %}
+            </select>
+            {% else %}
+            <p class="text-muted">No logical volumes detected.</p>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="scst-device-name">VDisk Name</label>
+            <input id="scst-device-name" class="form-control" name="device_name" placeholder="vdisk_lvdata01" required>
+          </div>
+          <button class="btn btn-secondary" type="submit" {% if not lvs %}disabled{% endif %}>Create VDisk</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title">Map VDisk to Target</h5>
+        <form method="post" action="/san/scst/map">
+          <div class="mb-3">
+            <label class="form-label" for="scst-map-target">Target</label>
+            {% set available_targets = scst_targets | selectattr('name', 'ne', 'copy_manager_tgt') | list if scst_targets else [] %}
+            {% if available_targets %}
+            <select id="scst-map-target" class="form-select" name="target" required>
+              <option value="" disabled selected>Select a target…</option>
+              {% for target in available_targets %}
+              <option value="{{ target.driver }}|{{ target.name }}">{{ target.driver }} — {{ target.name }}</option>
+              {% endfor %}
+            </select>
+            {% elif scst_targets %}
+            <p class="text-muted">No eligible targets available.</p>
+            {% else %}
+            <p class="text-muted">Create a target first.</p>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="scst-map-device">VDisk</label>
+            {% if scst_devices %}
+            <select id="scst-map-device" class="form-select" name="device_name" required>
+              <option value="" disabled selected>Select a VDisk…</option>
+              {% for device in scst_devices %}
+              <option value="{{ device.name }}">{{ device.name }} ({{ device.filename }})</option>
+              {% endfor %}
+            </select>
+            {% else %}
+            <p class="text-muted">No VDisks configured yet.</p>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="scst-map-lun">LUN Number</label>
+            <input id="scst-map-lun" class="form-control" name="lun" type="number" min="0" value="0" required>
+          </div>
+          <button class="btn btn-outline-primary" type="submit" {% if not available_targets or not scst_devices %}disabled{% endif %}>Map LUN</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

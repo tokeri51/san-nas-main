@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Shares</h3>
+<div class="mt-4">
+  <h5>Configured SMB Shares</h5>
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Path</th>
+          <th scope="col">Options</th>
+          <th scope="col" class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if smb_shares %}
+          {% for share in smb_shares %}
+          <tr>
+            <td>{{ share.name }}</td>
+            <td>{{ share.path }}</td>
+            <td><pre class="mb-0 small">{{ share.options }}</pre></td>
+            <td class="text-end">
+              <button type="button"
+                      class="btn btn-sm btn-outline-primary me-2 edit-smb"
+                      data-name="{{ share.name }}"
+                      data-path="{{ share.path }}"
+                      data-options="{{ share.options|e }}">
+                Edit
+              </button>
+              <form method="post" action="/shares/smb/delete" class="d-inline">
+                <input type="hidden" name="name" value="{{ share.name }}">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="4" class="text-center text-muted">No SMB shares configured.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mb-5 mt-4">
+  <div class="card-header">SMB Share</div>
+  <div class="card-body">
+    <form method="post" action="/shares/smb" id="smb-form">
+      <div class="mb-3">
+        <label class="form-label" for="smb-name">Share name</label>
+        <input id="smb-name" class="form-control" name="name" placeholder="files">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="smb-path">Share path</label>
+        <input id="smb-path" class="form-control" name="path" placeholder="/data/files">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="smb-options">Share options</label>
+        <textarea id="smb-options" class="form-control" name="options" rows="4">browseable = yes
+writable = yes</textarea>
+      </div>
+      <input type="hidden" name="original_name" id="smb-original">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-secondary">Add Share</button>
+        <button type="button" class="btn btn-link btn-sm text-decoration-none d-none" id="smb-cancel">Cancel edit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-5">
+  <div class="card-header">Samba Users</div>
+  <div class="card-body">
+    <form method="post" action="/shares/smb/users" class="mb-4">
+      <div class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label" for="smb-user">Username</label>
+          <input id="smb-user" class="form-control" name="username" placeholder="smbuser">
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="smb-password">Password</label>
+          <input id="smb-password" class="form-control" name="password" type="password" placeholder="••••••••">
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button class="btn btn-primary w-100">Add User</button>
+        </div>
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Username</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if smb_users %}
+            {% for user in smb_users %}
+            <tr>
+              <td>{{ user }}</td>
+              <td class="text-end">
+                <form method="post" action="/shares/smb/users/delete" class="d-inline">
+                  <input type="hidden" name="username" value="{{ user }}">
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="2" class="text-center text-muted">No Samba users configured.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="mt-4">
+  <h5>Configured NFS Exports</h5>
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Path</th>
+          <th scope="col">Clients</th>
+          <th scope="col">Options</th>
+          <th scope="col" class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if nfs_exports %}
+          {% for export in nfs_exports %}
+          <tr>
+            <td>{{ export.path }}</td>
+            <td>{{ export.clients }}</td>
+            <td>{{ export.opts }}</td>
+            <td class="text-end">
+              <button type="button"
+                      class="btn btn-sm btn-outline-primary me-2 edit-nfs"
+                      data-path="{{ export.path }}"
+                      data-clients="{{ export.clients }}"
+                      data-opts="{{ export.opts }}">
+                Edit
+              </button>
+              <form method="post" action="/shares/nfs/delete" class="d-inline">
+                <input type="hidden" name="path" value="{{ export.path }}">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="4" class="text-center text-muted">No NFS exports configured.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header">NFS Export</div>
+  <div class="card-body">
+    <form method="post" action="/shares/nfs" id="nfs-form">
+      <div class="mb-3">
+        <label class="form-label" for="nfs-path">Export path</label>
+        <input id="nfs-path" class="form-control" name="path" placeholder="/data/files">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="nfs-clients">Authorized clients</label>
+        <input id="nfs-clients" class="form-control" name="clients" placeholder="10.0.0.0/24">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="nfs-opts">Export options</label>
+        <input id="nfs-opts" class="form-control" name="opts" value="rw,sync,no_root_squash">
+      </div>
+      <input type="hidden" name="original_path" id="nfs-original">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-primary">Add Export</button>
+        <button type="button" class="btn btn-link btn-sm text-decoration-none d-none" id="nfs-cancel">Cancel edit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const nfsForm = document.getElementById("nfs-form");
+    const smbForm = document.getElementById("smb-form");
+    const nfsCancel = document.getElementById("nfs-cancel");
+    const smbCancel = document.getElementById("smb-cancel");
+
+    function setNfsEditMode(active) {
+      if (!nfsForm) return;
+      const cancel = nfsCancel;
+      if (cancel) {
+        cancel.classList.toggle("d-none", !active);
+      }
+      if (!active) {
+        nfsForm.querySelector("#nfs-original").value = "";
+      }
+    }
+
+    function setSmbEditMode(active) {
+      if (!smbForm) return;
+      const cancel = smbCancel;
+      if (cancel) {
+        cancel.classList.toggle("d-none", !active);
+      }
+      if (!active) {
+        smbForm.querySelector("#smb-original").value = "";
+      }
+    }
+
+    function populateNfs(data) {
+      if (!nfsForm) return;
+      nfsForm.querySelector("#nfs-path").value = data.path || "";
+      nfsForm.querySelector("#nfs-clients").value = data.clients || "";
+      nfsForm.querySelector("#nfs-opts").value = data.opts || "";
+      nfsForm.querySelector("#nfs-original").value = data.path || "";
+      nfsForm.querySelector("#nfs-path").focus();
+      setNfsEditMode(true);
+    }
+
+    function populateSmb(data) {
+      if (!smbForm) return;
+      smbForm.querySelector("#smb-name").value = data.name || "";
+      smbForm.querySelector("#smb-path").value = data.path || "";
+      smbForm.querySelector("#smb-options").value = data.options || "";
+      smbForm.querySelector("#smb-original").value = data.name || "";
+      smbForm.querySelector("#smb-name").focus();
+      setSmbEditMode(true);
+    }
+
+    document.body.addEventListener("click", function (event) {
+      const target = event.target.closest(".edit-nfs, .edit-smb");
+      if (!target) return;
+      event.preventDefault();
+      if (target.classList.contains("edit-nfs")) {
+        populateNfs({
+          path: target.getAttribute("data-path"),
+          clients: target.getAttribute("data-clients"),
+          opts: target.getAttribute("data-opts"),
+        });
+      } else if (target.classList.contains("edit-smb")) {
+        populateSmb({
+          name: target.getAttribute("data-name"),
+          path: target.getAttribute("data-path"),
+          options: target.getAttribute("data-options"),
+        });
+      }
+    });
+
+    if (nfsCancel && nfsForm) {
+      nfsCancel.addEventListener("click", function () {
+        nfsForm.reset();
+        setNfsEditMode(false);
+        nfsForm.querySelector("#nfs-path").focus();
+      });
+    }
+
+    if (smbCancel && smbForm) {
+      smbCancel.addEventListener("click", function () {
+        smbForm.reset();
+        setSmbEditMode(false);
+        smbForm.querySelector("#smb-name").focus();
+      });
+    }
+
+    setNfsEditMode(false);
+    setSmbEditMode(false);
+  });
+</script>
+{% endblock %}

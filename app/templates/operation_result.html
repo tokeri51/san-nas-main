@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="alert alert-{{ 'success' if success else 'danger' }}" role="alert">
+    <h4 class="alert-heading">{{ 'Operation successful' if success else 'Operation failed' }}</h4>
+    <pre class="mb-0">{{ message }}</pre>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+    <p class="mb-0">Redirecting to <a href="{{ redirect_url }}">{{ redirect_url }}</a> in {{ delay }} seconds…</p>
+  </div>
+  <noscript>
+    <p class="mt-3">JavaScript is required for automatic redirection. Please click <a href="{{ redirect_url }}">here</a> to continue.</p>
+  </noscript>
+  <script>
+    setTimeout(function () {
+      window.location.href = "{{ redirect_url }}";
+    }, {{ delay * 1000 }});
+  </script>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Network Interfaces</h3>
+<table class="table table-striped align-middle">
+  <thead><tr><th>Name</th><th>Address</th><th>Gateway</th><th>DNS</th><th>State</th></tr></thead>
+  <tbody>
+{% for iface in ifaces.interfaces %}
+{% if iface.name != 'lo' %}
+  <tr data-iface-row="{{ iface.name }}">
+    <td>
+      <a href="#" class="text-decoration-none iface-select" data-iface-name="{{ iface.name }}" data-iface-address="{{ iface.address }}" data-iface-gateway="{{ iface.gateway }}" data-iface-dns="{{ iface.dns }}">
+        {{ iface.name }}
+      </a>
+    </td>
+    <td>{{ iface.address }}</td>
+    <td>{{ iface.gateway }}</td>
+    <td>{{ iface.dns }}</td>
+    <td>{{ iface.state }}</td>
+  </tr>
+{% endif %}
+{% endfor %}
+  </tbody>
+</table>
+
+<div class="row">
+  <div class="col-md-6 mb-3 mb-md-0">
+    <div class="card h-100">
+      <div class="card-header">Set Static</div>
+      <div class="card-body">
+        <form method="post" action="/network/static" class="d-grid gap-2">
+          <div>
+            <label class="form-label" for="static-connection">Connection name</label>
+            <input id="static-connection" class="form-control" name="connection" placeholder="Connection name">
+          </div>
+          <div>
+            <label class="form-label" for="static-ip">IP address/CIDR</label>
+            <input id="static-ip" class="form-control" name="ip" placeholder="192.168.1.10/24">
+          </div>
+          <div>
+            <label class="form-label" for="static-gw">Gateway (optional)</label>
+            <input id="static-gw" class="form-control" name="gw" placeholder="Gateway (optional)">
+          </div>
+          <div>
+            <label class="form-label" for="static-dns">DNS servers (optional)</label>
+            <input id="static-dns" class="form-control" name="dns" placeholder="8.8.8.8,8.8.4.4 (optional)">
+          </div>
+          <div class="form-check">
+            <input id="static-no-default" class="form-check-input" type="checkbox" name="disable_default_route">
+            <label class="form-check-label" for="static-no-default">Disable default route (no 0.0.0.0)</label>
+          </div>
+          <div class="d-grid">
+            <button class="btn btn-primary">Apply</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Set DHCP</div>
+      <div class="card-body">
+        <form method="post" action="/network/dhcp" class="d-grid gap-3">
+          <div>
+            <label class="form-label" for="dhcp-connection">Connection name</label>
+            <input id="dhcp-connection" class="form-control" name="connection" placeholder="Connection name">
+          </div>
+          <div class="form-check">
+            <input id="dhcp-no-default" class="form-check-input" type="checkbox" name="disable_default_route">
+            <label class="form-check-label" for="dhcp-no-default">Disable default route (no 0.0.0.0)</label>
+          </div>
+          <div class="d-grid">
+            <button class="btn btn-secondary">Apply</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row mt-3">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Create Floating IP (Pacemaker)</div>
+      <div class="card-body">
+        <form method="post" action="/network/floating-ip" class="d-grid gap-3">
+          <div>
+            <label class="form-label" for="floating-name">Resource name</label>
+            <input id="floating-name" class="form-control" name="name" placeholder="smb-ip">
+          </div>
+          <div>
+            <label class="form-label" for="floating-ip">IP address</label>
+            <input id="floating-ip" class="form-control" name="ip" placeholder="192.168.1.50">
+          </div>
+          <div>
+            <label class="form-label" for="floating-netmask">CIDR netmask</label>
+            <input id="floating-netmask" class="form-control" name="netmask" placeholder="24">
+          </div>
+          <div class="text-muted small">
+            Creates: <code>pcs resource create &lt;name&gt; ocf:heartbeat:IPaddr2 ip=&lt;ip&gt; cidr_netmask=&lt;netmask&gt; op monitor interval=30s</code>
+          </div>
+          <div class="d-grid">
+            <button class="btn btn-primary">Create Floating IP</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const staticConnection = document.getElementById('static-connection');
+    const staticIp = document.getElementById('static-ip');
+    const staticGateway = document.getElementById('static-gw');
+    const staticDns = document.getElementById('static-dns');
+    const dhcpConnection = document.getElementById('dhcp-connection');
+    const rows = document.querySelectorAll('.iface-select');
+
+    function clearHighlights() {
+      document.querySelectorAll('[data-iface-row]').forEach(function (row) {
+        row.classList.remove('table-active');
+      });
+    }
+
+    rows.forEach(function (row) {
+      row.addEventListener('click', function (event) {
+        event.preventDefault();
+        const name = this.dataset.ifaceName || '';
+        const address = this.dataset.ifaceAddress || '';
+        const gateway = this.dataset.ifaceGateway || '';
+        const dns = this.dataset.ifaceDns || '';
+
+        if (staticConnection) {
+          staticConnection.value = name;
+        }
+        if (staticIp) {
+          staticIp.value = address;
+        }
+        if (staticGateway) {
+          staticGateway.value = gateway;
+        }
+        if (staticDns) {
+          staticDns.value = dns;
+        }
+        if (dhcpConnection) {
+          dhcpConnection.value = name;
+        }
+
+        clearHighlights();
+        const parentRow = this.closest('[data-iface-row]');
+        if (parentRow) {
+          parentRow.classList.add('table-active');
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-6 ps-0 pe-0">
+            <div class="container">
+                <div id="cpuUsage" style="width:480px; height: 550px; padding-top:150px;"></div>
+            </div>
+        </div>
+        <div class="col-md-6 ps-0 pe-0" >            
+            <div class="row" style="padding-top: 30px;padding-left: 40px;">
+                <div class="container-fluid">
+                    <div id="totalIOPs" style="width:700px; height: 280px;"></div>
+                </div>
+            </div>
+            <div class="row" style="padding-top: 30px;padding-left: 40px;">
+                <div class="container-fluid">
+                    <div id="ReadWriteThroughPut" style="width: 700px; height: 280px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% block scripts %}
+<script src="{{ url_for('static', path='js/performance_graphs.js') }}"></script>
+{% endblock %}
+{% endblock %}

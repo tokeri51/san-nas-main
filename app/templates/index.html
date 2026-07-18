@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col">
+    <div class="alert alert-info">Welcome, {{ user }}. Use the nav bar to manage the system.</div>
+    <ul>
+      <li>Configure interfaces (static/DHCP)</li>
+      <li>Create/extend VG/LV, make filesystems, configure mounts</li>
+      <li>Add NFS exports and SMB shares</li>
+      <li>Create SCST iSCSI/FC targets and map LUNs</li>
+      <li>Bootstrap HA resources with PCS</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

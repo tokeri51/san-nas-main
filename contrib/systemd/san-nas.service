@@ -1,0 +1,24 @@
+[Unit]
+Description=SAN/NAS Web Application (FastAPI + Uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gatestor
+Group=gatestor
+WorkingDirectory=/opt/san-nas
+Environment=PATH=/opt/san-nas/.venv/bin
+ExecStart=/opt/san-nas/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080
+Restart=always
+RestartSec=5
+# Log to files inside the repo dir to keep it simple
+StandardOutput=append:/opt/san-nas/san-nas.log
+StandardError=append:/opt/san-nas/san-nas.err
+# Hardening (optional):
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

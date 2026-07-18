@@ -1,0 +1,45 @@
+# Limit the web app to specific commands without password.
+# Adjust the username if you will not run as root (recommended: create user 'sannas').
+# Example for user 'sannas':
+# Allow gatestor to run storage/networking commands without password
+# Allow gatestor to run SAN/NAS commands without password
+gatestor ALL=(root) NOPASSWD: \
+    /usr/bin/nmcli *, \
+    /usr/sbin/pvcreate *, \
+    /usr/sbin/pvremove *, \
+    /usr/sbin/vgcreate *, \
+    /usr/sbin/vgextend *, \
+    /usr/sbin/vgremove *, \
+    /usr/sbin/lvcreate *, \
+    /usr/sbin/lvextend *, \
+    /usr/sbin/lvremove *, \
+    /usr/sbin/mkfs.*, \
+    /usr/sbin/wipefs *, \
+    /usr/bin/mount *, \
+    /usr/bin/umount *, \
+    /usr/sbin/exportfs *, \
+    /usr/sbin/useradd *, \
+    /usr/bin/pdbedit *, \
+    /usr/bin/smbpasswd *, \
+    /usr/bin/systemctl is-active *, \
+    /usr/bin/systemctl is-enabled *, \
+    /usr/bin/systemctl enable *, \
+    /usr/bin/systemctl restart smb, \
+    /usr/bin/systemctl daemon-reload, \
+    /usr/bin/targetcli *, \
+    /usr/sbin/pcs *, \
+    /usr/sbin/corosync*, \
+    /usr/sbin/pacemaker*, \
+    /usr/sbin/pvs *, \
+    /usr/sbin/vgs *, \
+    /usr/sbin/lvs *, \
+    /usr/bin/mkdir *, \
+    /usr/bin/cat *, \
+    /bin/rm -f /etc/exports.d/*, \
+    /usr/bin/bash *, \
+    /usr/bin/install *, \
+    /usr/bin/systemd-escape *, \
+    /usr/sbin/scstadmin *
+
+#
+# Then set the systemd service to run as 'sannas' instead of root.

@@ -1,0 +1,16 @@
+
+[Unit]
+Description=SAN/NAS Manager (FastAPI)
+After=network.target
+
+[Service]
+User=root
+Group=root
+WorkingDirectory=/opt/san-nas
+Environment="PATH=/opt/san-nas/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
+ExecStart=/opt/san-nas/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

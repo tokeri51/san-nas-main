@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-1">System Lgs</h1>
+    <p class="text-muted mb-0">Live stream from journald with simple text filtering.</p>
+  </div>
+  <div class="flex-grow-1 flex-md-grow-0" style="min-width: 240px;">
+    <label for="log-filter" class="form-label mb-1">Filter logs</label>
+    <input type="text" class="form-control" id="log-filter" placeholder="Type to filter log output">
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <pre id="log-output" class="mb-0" style="white-space: pre-wrap; max-height: 65vh; overflow-y: auto;"></pre>
+  </div>
+</div>
+
+<div class="card shadow-sm mt-4">
+  <div class="card-body">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+      <div>
+        <h2 class="h5 mb-1">Monit system alert settings</h2>
+        <p class="text-muted mb-0">Configure Monit to send system alerts when thresholds are exceeded.</p>
+      </div>
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="monit-enabled" checked>
+        <label class="form-check-label" for="monit-enabled">Enable alerts</label>
+      </div>
+    </div>
+    <form class="row g-3">
+      <div class="col-md-6">
+        <label for="monit-alert-email" class="form-label">Alert email</label>
+        <input type="email" class="form-control" id="monit-alert-email" placeholder="alerts@example.com">
+      </div>
+      <div class="col-md-6">
+        <label for="monit-smtp" class="form-label">SMTP server</label>
+        <input type="text" class="form-control" id="monit-smtp" placeholder="smtp.example.com">
+      </div>
+      <div class="col-md-3">
+        <label for="monit-smtp-port" class="form-label">SMTP port</label>
+        <input type="number" class="form-control" id="monit-smtp-port" placeholder="587" min="1" max="65535">
+      </div>
+      <div class="col-md-3">
+        <label for="monit-smtp-username" class="form-label">SMTP username</label>
+        <input type="text" class="form-control" id="monit-smtp-username" placeholder="your_username">
+      </div>
+      <div class="col-md-3">
+        <label for="monit-smtp-password" class="form-label">SMTP password</label>
+        <input type="password" class="form-control" id="monit-smtp-password" placeholder="your_password" autocomplete="new-password">
+      </div>
+      <div class="col-md-3">
+        <label for="monit-smtp-tls" class="form-label">SMTP TLS version</label>
+        <select class="form-select" id="monit-smtp-tls">
+          <option value="tlsv12" selected>tlsv12</option>
+          <option value="tlsv13">tlsv13</option>
+          <option value="none">none</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="monit-interval" class="form-label">Check interval (seconds)</label>
+        <input type="number" class="form-control" id="monit-interval" placeholder="60" min="10">
+      </div>
+      <div class="col-md-2">
+        <label for="monit-cpu" class="form-label">CPU alert %</label>
+        <input type="number" class="form-control" id="monit-cpu" placeholder="85" min="1" max="100">
+      </div>
+      <div class="col-md-2">
+        <label for="monit-memory" class="form-label">Memory alert %</label>
+        <input type="number" class="form-control" id="monit-memory" placeholder="90" min="1" max="100">
+      </div>
+      <div class="col-md-2">
+        <label for="monit-disk" class="form-label">Disk alert %</label>
+        <input type="number" class="form-control" id="monit-disk" placeholder="90" min="1" max="100">
+      </div>
+      <div class="col-12">
+        <label for="monit-notes" class="form-label">Additional notes</label>
+        <textarea class="form-control" id="monit-notes" rows="2" placeholder="Optional notes or routing instructions for alerts."></textarea>
+      </div>
+      <div class="col-12">
+        <div id="monit-save-status" class="alert d-none" role="alert"></div>
+      </div>
+      <div class="col-12 d-flex justify-content-end">
+        <button type="button" class="btn btn-primary" id="monit-save">Save monit settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const logOutput = document.getElementById("log-output");
+  const logFilter = document.getElementById("log-filter");
+  const logLines = [];
+  const maxLines = 500;
+
+  const renderLogs = () => {
+    const query = logFilter.value.trim().toLowerCase();
+    const filtered = query
+      ? logLines.filter((line) => line.toLowerCase().includes(query))
+      : logLines;
+    logOutput.textContent = filtered.join("\n");
+  };
+
+  logFilter.addEventListener("input", renderLogs);
+
+  const logStream = new EventSource("/stream-logs");
+  logStream.onmessage = (event) => {
+    logLines.push(event.data);
+    if (logLines.length > maxLines) {
+      logLines.shift();
+    }
+    renderLogs();
+  };
+
+  logStream.onerror = () => {
+    logStream.close();
+    logLines.push("Log stream disconnected.");
+    renderLogs();
+  };
+
+  const monitSaveButton = document.getElementById("monit-save");
+  const monitStatus = document.getElementById("monit-save-status");
+  const monitFields = {
+    enabled: document.getElementById("monit-enabled"),
+    alertEmail: document.getElementById("monit-alert-email"),
+    smtpServer: document.getElementById("monit-smtp"),
+    smtpPort: document.getElementById("monit-smtp-port"),
+    smtpUsername: document.getElementById("monit-smtp-username"),
+    smtpPassword: document.getElementById("monit-smtp-password"),
+    smtpTls: document.getElementById("monit-smtp-tls"),
+    interval: document.getElementById("monit-interval"),
+    cpu: document.getElementById("monit-cpu"),
+    memory: document.getElementById("monit-memory"),
+    disk: document.getElementById("monit-disk"),
+    notes: document.getElementById("monit-notes"),
+  };
+
+  const setMonitStatus = (message, variant) => {
+    monitStatus.textContent = message;
+    monitStatus.classList.remove("d-none", "alert-success", "alert-danger");
+    monitStatus.classList.add(`alert-${variant}`);
+  };
+
+  const parseNumber = (value) => {
+    const parsed = Number.parseInt(value, 10);
+    return Number.isNaN(parsed) ? null : parsed;
+  };
+
+  monitSaveButton.addEventListener("click", async () => {
+    monitSaveButton.disabled = true;
+    setMonitStatus("Saving Monit settings...", "success");
+
+    const payload = {
+      enabled: monitFields.enabled.checked,
+      alert_email: monitFields.alertEmail.value.trim() || null,
+      smtp_server: monitFields.smtpServer.value.trim() || null,
+      smtp_port: parseNumber(monitFields.smtpPort.value),
+      smtp_username: monitFields.smtpUsername.value.trim() || null,
+      smtp_password: monitFields.smtpPassword.value.trim() || null,
+      smtp_tls: monitFields.smtpTls.value,
+      interval: parseNumber(monitFields.interval.value),
+      cpu: parseNumber(monitFields.cpu.value),
+      memory: parseNumber(monitFields.memory.value),
+      disk: parseNumber(monitFields.disk.value),
+      notes: monitFields.notes.value.trim() || null,
+    };
+
+    try {
+      const response = await fetch("/api/monit-settings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorPayload = await response.json().catch(() => ({}));
+        const errorMessage = errorPayload.detail || "Failed to save Monit settings.";
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      setMonitStatus(data.message || "Monit settings saved.", "success");
+    } catch (error) {
+      setMonitStatus(error.message || "Failed to save Monit settings.", "danger");
+    } finally {
+      monitSaveButton.disabled = false;
+    }
+  });
+</script>
+{% endblock %}

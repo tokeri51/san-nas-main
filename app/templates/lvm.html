@@ -1,0 +1,469 @@
+{% extends "base.html" %}
+{% block content %}
+{% macro render_lvm_table(title, icon, entries, columns, error, col_class="col-12 col-lg-4") %}
+  <div class="{{ col_class }} mb-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-light d-flex align-items-center">
+        <i class="bi {{ icon }} text-primary me-2 fs-4"></i>
+        <h5 class="mb-0">{{ title }}</h5>
+      </div>
+      <div class="card-body p-0">
+        {% if error %}
+          <div class="p-3 text-danger small">{{ error }}</div>
+        {% elif entries %}
+          <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  {% for column in columns %}
+                    {% set header_class = ("text-nowrap " ~ column.get("class", ""))|trim %}
+                    <th scope="col" class="{{ header_class }}">{{ column.label }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in entries %}
+                  <tr>
+                    {% for column in columns %}
+                      {% set value = item.get(column.key) if item is mapping else None %}
+                      {% set cell_class = ("text-nowrap " ~ column.get("class", ""))|trim %}
+                      <td class="{{ cell_class }}">
+                        {% if column.key == "__actions__" and item is mapping %}
+                          {% set pv_name = item.get("pv_name") %}
+                          {% set vg_name = item.get("vg_name") %}
+                          {% set lv_name = item.get("lv_name") %}
+                          {% if pv_name %}
+                            <form method="post" action="/lvm/pvremove" class="d-inline">
+                              <input type="hidden" name="dev" value="{{ pv_name }}">
+                              <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Delete physical volume" aria-label="Delete physical volume" onclick="return confirm('Delete physical volume {{ pv_name }}?');">
+                                <i class="bi bi-trash"></i>
+                              </button>
+                            </form>
+                          {% elif vg_name and lv_name %}
+                            {% set origin_name = item.get("origin") %}
+                            {% set lv_attr = item.get("lv_attr") %}
+                            {% set segtype = item.get("segtype") %}
+                            {% set is_snapshot = (origin_name and origin_name not in ["", "-"]) or (lv_attr and lv_attr[:1]|lower == "s") or (segtype and "snapshot" in segtype|lower) %}
+                            {% if is_snapshot %}
+                              {% if origin_name and origin_name not in ["", "-"] %}
+                                <form method="post" action="/lvm/snapshot-schedule" class="d-inline-flex align-items-center gap-1 me-2">
+                                  <input type="hidden" name="lvpath" value="/dev/{{ vg_name }}/{{ lv_name }}">
+                                  <input type="hidden" name="origin" value="{{ origin_name }}">
+                                  <input type="hidden" name="size" value="{{ item.get('lv_size') }}">
+                                  <input type="number" min="1" name="interval_value" class="form-control form-control-sm" style="width: 4.5rem;" placeholder="1" required>
+                                  <select name="interval_unit" class="form-select form-select-sm" required>
+                                    <option value="hours">hours</option>
+                                    <option value="days">days</option>
+                                  </select>
+                                  <button type="submit" class="btn btn-outline-primary btn-sm" title="Schedule snapshot refresh" aria-label="Schedule snapshot refresh">
+                                    <i class="bi bi-clock"></i>
+                                  </button>
+                                </form>
+                              {% endif %}
+                              <form method="post" action="/lvm/snapshot-unschedule" class="d-inline me-2">
+                                <input type="hidden" name="lvpath" value="/dev/{{ vg_name }}/{{ lv_name }}">
+                                <button type="submit" class="btn btn-link btn-sm text-secondary p-0" title="Remove snapshot refresh schedule" aria-label="Remove snapshot refresh schedule">
+                                  <i class="bi bi-clock-history"></i>
+                                </button>
+                              </form>
+                              <form method="post" action="/lvm/lvremove" class="d-inline">
+                                <input type="hidden" name="lvpath" value="/dev/{{ vg_name }}/{{ lv_name }}">
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Delete snapshot" aria-label="Delete snapshot" onclick="return confirm('Delete snapshot {{ vg_name }}/{{ lv_name }}?');">
+                                  <i class="bi bi-trash"></i>
+                                </button>
+                              </form>
+                            {% else %}
+                              <form method="post" action="/lvm/lvumount" class="d-inline me-2">
+                                <input type="hidden" name="lvpath" value="/dev/{{ vg_name }}/{{ lv_name }}">
+                                <button type="submit" class="btn btn-link btn-sm text-warning p-0" title="Unmount logical volume" aria-label="Unmount logical volume">
+                                  <i class="bi bi-eject"></i>
+                                </button>
+                              </form>
+                              <form method="post" action="/lvm/lvwipe" class="d-inline me-2">
+                                <input type="hidden" name="lvpath" value="/dev/{{ vg_name }}/{{ lv_name }}">
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Wipe logical volume" aria-label="Wipe logical volume" onclick="return confirm('Wipe all file systems from logical volume {{ vg_name }}/{{ lv_name }}?');">
+                                  <i class="bi bi-tornado"></i>
+                                </button>
+                              </form>
+                              <form method="post" action="/lvm/lvremove" class="d-inline">
+                                <input type="hidden" name="lvpath" value="/dev/{{ vg_name }}/{{ lv_name }}">
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Delete logical volume" aria-label="Delete logical volume" onclick="return confirm('Delete logical volume {{ vg_name }}/{{ lv_name }}?');">
+                                  <i class="bi bi-trash"></i>
+                                </button>
+                              </form>
+                            {% endif %}
+                          {% elif vg_name %}
+                            <form method="post" action="/lvm/vgremove" class="d-inline">
+                              <input type="hidden" name="name" value="{{ vg_name }}">
+                              <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Delete volume group" aria-label="Delete volume group" onclick="return confirm('Delete volume group {{ vg_name }}?');">
+                                <i class="bi bi-trash"></i>
+                              </button>
+                            </form>
+                          {% else %}
+                            -
+                          {% endif %}
+                        {% else %}
+                          {{ value if value not in (None, "") else "-" }}
+                        {% endif %}
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="p-3 mb-0 text-muted">No data available.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endmacro %}
+
+{% set errors = errors or {} %}
+{% set pv_report = pvs.report if pvs is mapping and pvs.report is defined else [] %}
+{% set pv_ns = namespace(items=[]) %}
+{% for block in pv_report %}
+  {% if block.pv is defined %}
+    {% for entry in block.pv %}
+      {% set pv_ns.items = pv_ns.items + [entry] %}
+    {% endfor %}
+  {% endif %}
+{% endfor %}
+{% set pv_entries = pv_ns.items %}
+
+{% set vg_report = vgs.report if vgs is mapping and vgs.report is defined else [] %}
+{% set vg_ns = namespace(items=[]) %}
+{% for block in vg_report %}
+  {% if block.vg is defined %}
+    {% for entry in block.vg %}
+      {% set vg_ns.items = vg_ns.items + [entry] %}
+    {% endfor %}
+  {% endif %}
+{% endfor %}
+{% set vg_entries = vg_ns.items %}
+{% set lv_report = lvs.report if lvs is mapping and lvs.report is defined else [] %}
+{% set lv_ns = namespace(items=[]) %}
+{% for block in lv_report %}
+  {% if block.lv is defined %}
+    {% for entry in block.lv %}
+      {% set lv_ns.items = lv_ns.items + [entry] %}
+    {% endfor %}
+  {% endif %}
+{% endfor %}
+{% set lv_entries = lv_ns.items %}
+{% set lv_snapshot_ns = namespace(items=[]) %}
+{% set lv_regular_ns = namespace(items=[]) %}
+{% for entry in lv_entries %}
+  {% set origin_name = entry.get("origin") %}
+  {% set lv_attr = entry.get("lv_attr") %}
+  {% set segtype = entry.get("segtype") %}
+  {% set is_snapshot = (origin_name and origin_name not in ["", "-"]) or (lv_attr and lv_attr[:1]|lower == "s") or (segtype and "snapshot" in segtype|lower) %}
+  {% if is_snapshot %}
+    {% set lv_snapshot_ns.items = lv_snapshot_ns.items + [entry] %}
+  {% else %}
+    {% set lv_regular_ns.items = lv_regular_ns.items + [entry] %}
+  {% endif %}
+{% endfor %}
+{% set lv_regular_entries = lv_regular_ns.items %}
+{% set lv_snapshot_entries = lv_snapshot_ns.items %}
+{% set choices = choices or {} %}
+{% set free_pvs = choices.get("free_pvs", []) %}
+{% set available_vgs = choices.get("available_vgs", []) %}
+{% set extendable_vgs = choices.get("extendable_vgs", []) %}
+{% set lv_path_choices = choices.get("lv_paths", []) %}
+{% set snapshot_sources = choices.get("snapshot_sources", []) %}
+{% set mkfs_targets = choices.get("mkfs_targets", []) %}
+
+{% set pv_columns = [
+  {"label": "PV", "key": "pv_name"},
+  {"label": "VG", "key": "vg_name"},
+  {"label": "Size", "key": "pv_size"},
+  {"label": "Free", "key": "pv_free"},
+  {"label": "", "key": "__actions__", "class": "text-end"},
+] %}
+{% set vg_columns = [
+  {"label": "VG", "key": "vg_name"},
+  {"label": "Attr", "key": "vg_attr"},
+  {"label": "Size", "key": "vg_size"},
+  {"label": "Free", "key": "vg_free"},
+  {"label": "", "key": "__actions__", "class": "text-end"},
+] %}
+{% set lv_columns = [
+  {"label": "VG", "key": "vg_name"},
+  {"label": "LV", "key": "lv_name"},
+  {"label": "Size", "key": "lv_size"},
+  {"label": "Type", "key": "segtype"},
+  {"label": "Attr", "key": "lv_attr"},
+  {"label": "Origin", "key": "origin"},
+  {"label": "Data %", "key": "data_percent"},
+  {"label": "Meta %", "key": "metadata_percent"},
+  {"label": "", "key": "__actions__", "class": "text-end"},
+] %}
+{% set lv_snapshot_columns = [
+  {"label": "VG", "key": "vg_name"},
+  {"label": "Snapshot", "key": "lv_name"},
+  {"label": "Size", "key": "lv_size"},
+  {"label": "Origin", "key": "origin"},
+  {"label": "Data %", "key": "data_percent"},
+  {"label": "Meta %", "key": "metadata_percent"},
+  {"label": "", "key": "__actions__", "class": "text-end"},
+] %}
+
+<h3>Clustered LVM</h3>
+<div class="row">
+  {{ render_lvm_table("PVs", "bi-hdd-network", pv_entries, pv_columns, errors.get("pvs"), "col-12 col-lg-6") }}
+  {{ render_lvm_table("VGs", "bi-diagram-3", vg_entries, vg_columns, errors.get("vgs"), "col-12 col-lg-6") }}
+</div>
+<div class="row">
+  {{ render_lvm_table("LVs", "bi-layers", lv_regular_entries, lv_columns, errors.get("lvs"), "col-12") }}
+</div>
+<div class="row">
+  {{ render_lvm_table("LV Snapshots", "bi-camera", lv_snapshot_entries, lv_snapshot_columns, errors.get("lvs"), "col-12") }}
+</div>
+
+<hr>
+<h5>PV/VG/LV Operations</h5>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Physical &amp; Volume Group</h5>
+        <form method="post" action="/lvm/pvcreate" class="mb-4">
+          <h6 class="form-label">pvcreate</h6>
+          <div class="mb-2">
+            <label class="form-label" for="pvcreate-dev">Device</label>
+            <input id="pvcreate-dev" class="form-control" name="dev" placeholder="/dev/sdb">
+          </div>
+          <button class="btn btn-sm btn-outline-primary">Run</button>
+        </form>
+        <hr>
+        <form method="post" action="/lvm/vgcreate" class="mb-4">
+          <h6 class="form-label">vgcreate</h6>
+          <div class="mb-2">
+            <label class="form-label" for="vgcreate-name">Volume group name</label>
+            <input id="vgcreate-name" class="form-control" name="name" placeholder="vgdata">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="vgcreate-devs">Physical devices</label>
+            {% if free_pvs %}
+              <select id="vgcreate-devs" class="form-select" name="devs" multiple required>
+                {% for pv in free_pvs %}
+                  <option value="{{ pv }}"{% if loop.first %} selected{% endif %}>{{ pv }}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text">Hold Ctrl (Cmd on macOS) to select multiple devices.</div>
+            {% else %}
+              <select id="vgcreate-devs" class="form-select" disabled>
+                <option>No available physical volumes</option>
+              </select>
+              <div class="form-text text-muted">Create a physical volume before creating a volume group.</div>
+            {% endif %}
+          </div>
+          <button class="btn btn-sm btn-outline-primary"{% if not free_pvs %} disabled{% endif %}>Run</button>
+        </form>
+        <hr>
+        <form method="post" action="/lvm/vgextend" class="mb-0">
+          <h6 class="form-label">vgextend</h6>
+          <div class="mb-2">
+            <label class="form-label" for="vgextend-name">Volume group name</label>
+            {% if extendable_vgs %}
+              <select id="vgextend-name" class="form-select" name="name" required>
+                {% for vg in extendable_vgs %}
+                  <option value="{{ vg }}"{% if loop.first %} selected{% endif %}>{{ vg }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select id="vgextend-name" class="form-select" disabled>
+                <option>No eligible volume groups</option>
+              </select>
+            {% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="vgextend-dev">New device</label>
+            {% if free_pvs %}
+              <select id="vgextend-dev" class="form-select" name="dev" required>
+                {% for pv in free_pvs %}
+                  <option value="{{ pv }}"{% if loop.first %} selected{% endif %}>{{ pv }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select id="vgextend-dev" class="form-select" disabled>
+                <option>No available physical volumes</option>
+              </select>
+            {% endif %}
+          </div>
+          <button class="btn btn-sm btn-outline-primary"{% if not extendable_vgs or not free_pvs %} disabled{% endif %}>Run</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Logical Volumes</h5>
+        <form method="post" action="/lvm/lvcreate" class="mb-4">
+          <h6 class="form-label">lvcreate</h6>
+          <div class="mb-2">
+            <label class="form-label" for="lvcreate-vg">Volume group</label>
+            {% if available_vgs %}
+              <select id="lvcreate-vg" class="form-select" name="vg" required>
+                {% for vg in available_vgs %}
+                  <option value="{{ vg }}"{% if loop.first %} selected{% endif %}>{{ vg }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select id="lvcreate-vg" class="form-select" disabled>
+                <option>No eligible volume groups</option>
+              </select>
+            {% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="lvcreate-name">Logical volume name</label>
+            <input id="lvcreate-name" class="form-control" name="name" placeholder="lvfiles">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="lvcreate-size">Size</label>
+            <input id="lvcreate-size" class="form-control" name="size" placeholder="100G">
+          </div>
+          <button class="btn btn-sm btn-outline-primary"{% if not available_vgs %} disabled{% endif %}>Run</button>
+        </form>
+        <hr>
+        <form method="post" action="/lvm/lvextend" class="mb-4">
+          <h6 class="form-label">lvextend</h6>
+          <div class="mb-2">
+            <label class="form-label" for="lvextend-lvpath">Logical volume path</label>
+            {% if lv_path_choices %}
+              <select id="lvextend-lvpath" class="form-select" name="lvpath" required>
+                {% for lv in lv_path_choices %}
+                  <option value="{{ lv.path }}"{% if loop.first %} selected{% endif %}>{{ lv.label }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select id="lvextend-lvpath" class="form-select" disabled>
+                <option>No logical volumes available</option>
+              </select>
+            {% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="lvextend-size">Size adjustment</label>
+            <input id="lvextend-size" class="form-control" name="size" placeholder="+50G or 200G">
+          </div>
+          <button class="btn btn-sm btn-outline-primary"{% if not lv_path_choices %} disabled{% endif %}>Run</button>
+        </form>
+        <hr>
+        <form method="post" action="/lvm/snapshot" class="mb-0">
+          <h6 class="form-label">snapshot</h6>
+          <div class="mb-2">
+            <label class="form-label" for="snapshot-lvpath">Source logical volume</label>
+            {% if snapshot_sources %}
+              <select id="snapshot-lvpath" class="form-select" name="lvpath" required>
+                {% for lv in snapshot_sources %}
+                  <option value="{{ lv.path }}"{% if loop.first %} selected{% endif %}>{{ lv.label }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select id="snapshot-lvpath" class="form-select" disabled>
+                <option>No eligible logical volumes</option>
+              </select>
+            {% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="snapshot-name">Snapshot name</label>
+            <input id="snapshot-name" class="form-control" name="snap_name" placeholder="lvfiles_snap1">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="snapshot-size">Snapshot size</label>
+            <input id="snapshot-size" class="form-control" name="size" placeholder="20G">
+          </div>
+          <button class="btn btn-sm btn-outline-warning">Create Snapshot</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Filesystem</h5>
+        <form method="post" action="/fs/mkfs" class="mb-4">
+          <h6 class="form-label">Make filesystem</h6>
+          <div class="mb-2">
+            <label class="form-label" for="mkfs-dev">Device</label>
+            {% if mkfs_targets %}
+              <select id="mkfs-dev" class="form-select" name="dev" required>
+                {% for lv in mkfs_targets %}
+                  <option value="{{ lv.path }}"{% if loop.first %} selected{% endif %}>{{ lv.label }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select id="mkfs-dev" class="form-select" disabled>
+                <option>No unmounted logical volumes</option>
+              </select>
+            {% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="mkfs-fs">Filesystem type</label>
+            <input id="mkfs-fs" class="form-control" name="fs" placeholder="xfs or ext4">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="mkfs-opts">Filesystem options</label>
+            <input id="mkfs-opts" class="form-control" name="opts" placeholder="(optional)">
+          </div>
+          <button class="btn btn-sm btn-outline-success"{% if not mkfs_targets %} disabled{% endif %}>mkfs</button>
+        </form>
+        <hr>
+        <form method="post" action="/fs/mount" class="mb-0">
+          <h6 class="form-label">Mount</h6>
+          <div class="mb-2">
+            <label class="form-label" for="mount-dev">Device</label>
+            <input id="mount-dev" class="form-control" name="dev" placeholder="/dev/vgdata/lvfiles">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="mount-mnt">Mount point</label>
+            <input id="mount-mnt" class="form-control" name="mnt" placeholder="/data/files">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="mount-fs">Filesystem type</label>
+            <input id="mount-fs" class="form-control" name="fs" placeholder="xfs">
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="mount-opts">Mount options</label>
+            <input id="mount-opts" class="form-control" name="opts" value="defaults">
+          </div>
+          <button class="btn btn-sm btn-outline-success">mount</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-2">
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Cluster resources</h5>
+        <p class="text-muted">Create Pacemaker primitives for clustered LVM activation (dlm, lvmlockd, and shared VG activation).</p>
+        <form method="post" action="/lvm/cluster-resources" class="mb-0">
+          <div class="mb-3">
+            <label class="form-label" for="cluster-vg">Volume group</label>
+            {% if available_vgs %}
+              <select id="cluster-vg" class="form-select" name="vg" required>
+                {% for vg in available_vgs %}
+                  <option value="{{ vg }}"{% if loop.first %} selected{% endif %}>{{ vg }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select id="cluster-vg" class="form-select" disabled>
+                <option>No eligible volume groups</option>
+              </select>
+              <div class="form-text text-muted">Create a volume group before configuring cluster resources.</div>
+            {% endif %}
+          </div>
+          <button class="btn btn-outline-info"{% if not available_vgs %} disabled{% endif %}>Create clustered resources</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

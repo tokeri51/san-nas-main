@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box;
+  margin-top: 6px;
+  margin-bottom: 16px;
+}
+
+/* Style the submit button */
+input[type=submit] {
+  background-color: #04AA6D;
+  color: white;
+}
+
+/* Style the container for inputs */
+.container {
+  background-color: #f1f1f1;
+  padding: 20px;
+}
+/* The message box is shown when the user clicks on the password field */
+#message {
+  display:none;
+  background: #f1f1f1;
+  color: #000;
+  position: relative;
+  padding: 20px;
+  margin-top: 10px;
+}
+#message p {
+  padding: 10px 35px;
+  font-size: 12px;
+}
+/* Add a green text color and a checkmark when the requirements are right */
+.valid {
+  color: green;
+}
+
+.valid:before {
+  position: relative;
+  left: -35px;
+  content: "✔";
+}
+
+/* Add a red text color and an "x" when the requirements are wrong */
+.invalid {
+  color: red;
+}
+
+.invalid:before {
+  position: relative;
+  left: -35px;
+  content: "✖";
+}
+</style>
+<div class="row justify-content-center">
+  <div class="col-md-4">
+    <div class="card shadow">
+      <div class="card-body">
+        <h4 class="card-title">Edit user account, <b>{{ username }}</b></h4>
+        <form method="post" action="/doeditsuperuser" onsubmit="return validatePassword()">
+          <input type="hidden" name="username" value="{{ username }}">
+          <div class="mb-3">
+            <label class="form-label" for="user_email">User Email</label>
+            <input id="user_email" name="user_email" type="email" class="form-control" value="{{ edit_email }}">
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="changepwd_checkbox" value="1" checked onclick="toggleDiv()">
+            <label class="form-check-label" for="changepwd_checkbox">Change Password</label>
+          </div>
+          <div id="passwordFields">
+            <div class="mb-3">
+              <label class="form-label" for="admin_password">Administrator Password</label>
+              <input id="admin_password" name="admin_password" type="password" class="form-control" >
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="new_password">New Password</label>
+              <input id="new_password" name="new_password" type="password" class="form-control" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" title="Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters">
+            </div>
+            <div class="mb-3">
+                <div id="message">
+                  <h7>Password must contain the following:</h7>
+                  <p id="letter" class="invalid">A <b>lowercase</b> letter</p>
+                  <p id="capital" class="invalid">A <b>capital (uppercase)</b> letter</p>
+                  <p id="number" class="invalid">A <b>number</b></p>
+                  <p id="length" class="invalid">Minimum <b>8 characters</b></p>
+                </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="confirm_password">Confirm Password</label>
+              <input id="confirm_password" name="confirm_password" type="password" class="form-control">
+            </div>
+          </div>      
+          <div class="d-flex justify-content-center gap-3">
+              <button class="btn btn-secondary" onclick="goback(); return false;">Cancel</button>
+              <button class="btn btn-primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var pwd_input = document.getElementById("new_password");
+var letter = document.getElementById("letter");
+var capital = document.getElementById("capital");
+var number = document.getElementById("number");
+var length = document.getElementById("length");
+function goback() {
+  window.history.back();
+}
+
+function toggleDiv() {
+  const checkbox = document.getElementById('changepwd_checkbox');
+  const inputGroup = document.getElementById("passwordFields");
+  const formElements = inputGroup.querySelectorAll("input");
+  const isDisabled = checkbox.checked
+  formElements.forEach(element => {
+    element.disabled = !isDisabled;
+  });
+}
+
+/* Show the message box when the user clicks on the password field */
+pwd_input.onfocus = function() {
+  document.getElementById("message").style.display = "block";
+}
+/* Hide the message box when the user clicks outside of the password field */
+pwd_input.onblur = function() {
+  document.getElementById("message").style.display = "none";
+}
+/* When the user starts to type something inside the password field */
+pwd_input.onkeyup = function() {
+  // Validate lowercase letters
+  var lowerCaseLetters = /[a-z]/g;
+  if(pwd_input.value.match(lowerCaseLetters)) {  
+    letter.classList.remove("invalid");
+    letter.classList.add("valid");
+  } else {
+    letter.classList.remove("valid");
+    letter.classList.add("invalid");
+  }
+  
+  // Validate capital letters
+  var upperCaseLetters = /[A-Z]/g;
+  if(pwd_input.value.match(upperCaseLetters)) {  
+    capital.classList.remove("invalid");
+    capital.classList.add("valid");
+  } else {
+    capital.classList.remove("valid");
+    capital.classList.add("invalid");
+  }
+
+  // Validate numbers
+  var numbers = /[0-9]/g;
+  if(pwd_input.value.match(numbers)) {  
+    number.classList.remove("invalid");
+    number.classList.add("valid");
+  } else {
+    number.classList.remove("valid");
+    number.classList.add("invalid");
+  }
+  
+  // Validate length
+  if(pwd_input.value.length >= 8) {
+    length.classList.remove("invalid");
+    length.classList.add("valid");
+  } else {
+    length.classList.remove("valid");
+    length.classList.add("invalid");
+  }
+}
+
+function validatePassword() {
+    const checkbox = document.getElementById('changepwd_checkbox');
+    if (!checkbox.checked) {
+        return true; // No need to validate if password change is not requested 
+    }
+
+    const password = document.getElementById('new_password').value;
+    const confirmPassword = document.getElementById('confirm_password').value;
+
+    if (password !== confirmPassword) {
+        alert('Passwords do not match!');
+        return false;
+    }
+    return true;
+}
+</script>    
+{% endblock %}
