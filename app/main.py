@@ -57,13 +57,12 @@ def _operation_response(request: Request, redirect_url: str, success: bool, mess
         normalized_message = "Operation completed successfully." if success else "Operation failed."
 
     context = {
-        "request": request,
         "success": success,
         "message": normalized_message,
         "redirect_url": redirect_url,
         "delay": REDIRECT_DELAY_SECONDS,
     }
-    return templates.TemplateResponse("operation_result.html", context, status_code=status_code)
+    return templates.TemplateResponse(request,"operation_result.html", context, status_code=status_code)
 
 
 def _tuple_operation_response(request: Request, redirect_url: str, rc: int, out: str, err: str, success_message: str = "", failure_message: str = "") -> HTMLResponse:
@@ -332,11 +331,11 @@ def index(request: Request):
          mnt = partition.mountpoint
          if mnt.startswith("/mnt/") or mnt.startswith("/media/"):
             mountpoints.append(mnt)
-    return templates.TemplateResponse("home.html", {"request": request, "user": user, "mountpoints": mountpoints, "sizes": sizes})
+    return templates.TemplateResponse(request, "home.html", {"user": user, "mountpoints": mountpoints, "sizes": sizes})
 
 @app.get("/login", response_class=HTMLResponse)
 def login_form(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request, "login.html")
 
 @app.post("/login")
 @limiter.limit(limiter_string) # Limit to n(from config.ini) login attempts per minute per IP    
@@ -364,7 +363,7 @@ def do_logout(request: Request):
     
 @app.get("/register", response_class=HTMLResponse)
 def register_form(request: Request):
-    return templates.TemplateResponse("register.html", {"request": request})
+    return templates.TemplateResponse(request, "register.html")
 
 @app.post("/doregister")
 def do_register(admin_password: str=Form(...), username: str=Form(...), email: str=Form(...), password: str=Form(...)):
@@ -385,7 +384,7 @@ def do_register(admin_password: str=Form(...), username: str=Form(...), email: s
     
 @app.get("/forgot-password", response_class=HTMLResponse)
 def forgot_password_form(request: Request):
-    return templates.TemplateResponse("askforgotpassword.html", {"request": request})
+    return templates.TemplateResponse(request, "askforgotpassword.html")
 
 @app.post("/do-forgot-password")
 async def do_forgot_password(request: Request, username: str=Form(...)):
@@ -411,7 +410,7 @@ def displayresetforgotpasswordform(request: Request, token: str=Query(...)):
     username = forgotpassword.verifyjwt(token)
     if username is not None:
         users.update_jwt_token(username, None)  # Invalidate the token after successful verification
-        return templates.TemplateResponse("resetforgotpassword.html", {"request": request, "username": username})
+        return templates.TemplateResponse(request, "resetforgotpassword.html", {"username": username})
     else:   
         logging.error(f"Error occurred while verifying JWT: Invalid or expired reset password link")
         return HTMLResponse(content="<h3>Invalid or expired link</h3>", status_code=400)
@@ -438,10 +437,10 @@ def users_list(request: Request):
     if user == superuser:
         userlist = UserManager().list_users() # Create a new instance to load the latest user data
         sorted_users = dict(sorted(userlist.items()))
-        return templates.TemplateResponse("users.html", {"request": request, "username": user, "superuser": superuser, "users": sorted_users})
+        return templates.TemplateResponse(request, "users.html", {"username": user, "superuser": superuser, "users": sorted_users})
     else:
         email = users.get_user_email(user)
-        return templates.TemplateResponse("edituser.html", {"request": request, "username": user, "edit_email": email})  
+        return templates.TemplateResponse(request, "edituser.html", {"username": user, "edit_email": email})  
 
 @app.get("/edit_user", response_class=HTMLResponse)
 def edit_user_form(request: Request):
@@ -454,7 +453,7 @@ def edit_user_form(request: Request):
     
     email = users.get_user_email(user)
     logging.info(f"Editing user: {user} with email: {email}")
-    return templates.TemplateResponse("edituser.html", {"request": request, "username": user, "edit_email": email})
+    return templates.TemplateResponse(request, "edituser.html", {"username": user, "edit_email": email})
 
 @app.get("/super_edit_user", response_class=HTMLResponse)
 def superedituser(request: Request, username: str=Query(...)):
@@ -467,7 +466,7 @@ def superedituser(request: Request, username: str=Query(...)):
     
     email = users.get_user_email(username)
     logger.info(f"Editing user: {username} with email: {email}")
-    return templates.TemplateResponse("editsuperuser.html", {"request": request, "username": username, "edit_email": email})
+    return templates.TemplateResponse(request, "editsuperuser.html", {"username": username, "edit_email": email})
 
 @app.get("/delete_user", response_class=HTMLResponse)
 def delete_user(request: Request, username: str=Query(...)):
@@ -544,8 +543,8 @@ def network_page(request: Request):
     user = get_current_user(request)
     if not user: return RedirectResponse("/login", 307)
     data = network.network_page()
-    context = {"request": request, "user": user, **data}
-    return templates.TemplateResponse("network.html", context)
+    context = {"user": user, **data}
+    return templates.TemplateResponse(request, "network.html", context)
 
 @app.post("/network/static")
 def network_static(
@@ -606,7 +605,6 @@ def lvm_page(request: Request):
     if not user: return RedirectResponse("/login", 307)
     data = lvm.lvm_page()
     context = {
-        "request": request,
         "user": user,
         "pvs": data.get("pvs"),
         "vgs": data.get("vgs"),
@@ -614,7 +612,7 @@ def lvm_page(request: Request):
         "errors": data.get("errors", {}),
         "choices": data.get("choices", {}),
     }
-    return templates.TemplateResponse("lvm.html", context)
+    return templates.TemplateResponse(request, "lvm.html", context)
 
 @app.post("/lvm/pvcreate")
 def do_pvcreate(request: Request, dev: str=Form(...)):
@@ -866,8 +864,8 @@ def shares_page(request: Request):
     user = get_current_user(request)
     if not user: return RedirectResponse("/login", 307)
     data = shares.shares_page()
-    context = {"request": request, "user": user, **data}
-    return templates.TemplateResponse("shares.html", context)
+    context = {"user": user, **data}
+    return templates.TemplateResponse(request, "shares.html", context)
 
 @app.post("/shares/nfs")
 def add_nfs(request: Request, path: str=Form(...), clients: str=Form(...), opts: str=Form("rw,sync,no_root_squash"), original_path: str=Form("")):
@@ -941,8 +939,8 @@ def san_page(request: Request):
     user = get_current_user(request)
     if not user: return RedirectResponse("/login", 307)
     data = san.san_page()
-    context = {"request": request, "user": user, **data}
-    return templates.TemplateResponse("san.html", context)
+    context = {"user": user, **data}
+    return templates.TemplateResponse(request, "san.html", context)
 
 @app.post("/san/scst/target")
 def san_scst_target(request: Request, iqn: str=Form(...)):
@@ -1027,7 +1025,6 @@ def ha_page(request: Request):
     status_output = out if cluster_configured else (err or out)
     resources = ha.list_resources() if cluster_configured else []
     context = {
-        "request": request,
         "user": user,
         "status": status_output,
         "cluster_configured": cluster_configured,
@@ -1035,7 +1032,7 @@ def ha_page(request: Request):
         "cluster_enabled": ha.cluster_enabled(),
         "resources": resources,
     }
-    return templates.TemplateResponse("ha.html", context)
+    return templates.TemplateResponse(request, "ha.html", context)
 
 @app.post("/ha/auth")
 def ha_auth(request: Request, nodes: str=Form(...), user: str=Form("hacluster"), password: str=Form("hacluster")):
@@ -1148,10 +1145,9 @@ async def read_root(request: Request):
 
     logger.info("Rendered home page with disk usage chart.")
     context = {
-        "request": request,
         "user": get_current_user(request),
     }
-    return templates.TemplateResponse("home.html", context)
+    return templates.TemplateResponse(request, "home.html", context)
 
 @app.get("/performonitor", response_class=HTMLResponse)
 async def performonitor(request: Request):
@@ -1159,10 +1155,7 @@ async def performonitor(request: Request):
     if not user: return RedirectResponse("/login", 307)
 
     logger.info("Rendered performance monitor page.")
-    context = {
-        "request": request,
-    }
-    return templates.TemplateResponse("performonitor.html", context)
+    return templates.TemplateResponse(request, "performonitor.html")
 
 @app.get("/logs", response_class=HTMLResponse)
 async def logs_page(request: Request):
@@ -1170,10 +1163,7 @@ async def logs_page(request: Request):
     if not user: return RedirectResponse("/login", 307)
 
     logger.info("Rendered system logs page.")
-    context = {
-        "request": request,
-    }
-    return templates.TemplateResponse("logs.html", context)
+    return templates.TemplateResponse(request, "logs.html")
 
 @app.get("/stream-logs")
 async def stream_logs(request: Request):
@@ -1221,25 +1211,26 @@ async def get_disk_usage(index: int, request: Request):
             mountpoints.append(mnt)
     logger.info(f"Disk usage data requested for mountpoint : {mountpoints[index]}")
     disk_usage = GSPSUtil_instance.get_disk_usage(mountpoints[index])
-    used = round(disk_usage.used / (1024**3), 2)
-    available = round(disk_usage.free / (1024**3), 2)
+    used = round(disk_usage.used / (1000**3), 2)
+    available = round(disk_usage.free / (1000**3), 2)
     # Format for Google Charts: [['Usage', 'Percentage'], ['Used', 70], ['Free', 30]]
     pieChartData = [
             ['Usage', 'Percentage'],
+            [f'Used Size ({used})', used],
             [f'Free Size ({available})', available],
-            [f'Used Size ({used})', used]
         ]
     return JSONResponse(pieChartData)
 
-"""
+@app.get("/api/disk_io/{history_type}", response_model=list[ioData])
+async def get_disk_io(history_type: int, request: Request):
+    """
     disk_io endpoint to provide disk I/O data for the line chart in the home page
     and performance monitor page.
     History is kept in io_history deque and performance_history deque.
     /api/disk_io/1 returns the io_history data
     /api/disk_io/2 returns the performance_history data
-"""
-@app.get("/api/disk_io/{history_type}", response_model=list[ioData])
-async def get_disk_io(history_type: int, request: Request):
+    """
+
     logger.info(f"Disk I/O data requested. History length: {len(io_history)}")
     return get_disk_data(history_type)
 
@@ -1261,7 +1252,7 @@ async def install_license(request: Request):
     otherwise an error message will be shown.
     """
 
-    return templates.TemplateResponse("license_password.html", {"request": request})
+    return templates.TemplateResponse(request, "license_password.html")
 
 @app.post("/license/validate")
 def do_validate_license_pwd(request: Request, license_password: str=Form(...)):

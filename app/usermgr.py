@@ -66,7 +66,6 @@ class UserManager():
             superadmin_password = config.get('Users', 'superuser_password', fallback='superadmin')
             superadmin_email = config.get('Users', 'superuser_email', fallback='superadmin@example.com')
             self.add_user(superadmin_username, superadmin_email, superadmin_password)
-        logging.info(f"UserManager initialized with data file: {self.data_file}, failed_attempts_limit: {self.failed_attempts_limit}, lockout_duration_minutes: {self.lockout_duration_minutes}")
     
     def get_user_email(self, username):
         self.users = self.load_users()

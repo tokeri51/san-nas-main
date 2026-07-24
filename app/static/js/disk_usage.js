@@ -36,10 +36,10 @@ function drawPieChart(selectedValue) {
                 title: 'Volume Capacity',
                 chartArea: { width: '85%', height: '70%' },
                 is3D: true, // Set to true for 3D pie
-                colors: ['#DC3912', '#109618'],
                 legend: { position: 'bottom', alignment: 'center' },
                 slices: {
-                    0: { offset: 0.1 } // Offset the first slice (Used)
+                    0: { offset: 0.2, color: '#DC3912' },  // Offset the first slice and color brown (Used)
+                    1: { color: '#109618' }   // color green second slice (Free)
                 },
                 titleTextStyle: {
                     fontSize: 16,

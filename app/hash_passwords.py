@@ -49,7 +49,7 @@ if __name__ == "__main__":
     # plain_text = "GatestorLicensePwd"
 
     # value to be tested for superuser password hashing and verification
-    plain_text = "GatestorSP7"
+    plain_text = "GatestorSP7K"
 
     # create an instance of the HashPasswords class
     hasher = HashPasswords()
